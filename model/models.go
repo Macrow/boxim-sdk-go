@@ -41,16 +41,23 @@ type BotProfile struct {
 
 // Message 消息模型
 type Message struct {
-	ID         int64       `json:"id,omitempty"`
-	SenderID   int64       `json:"senderId"`
-	SenderName string      `json:"senderName"`
-	Content    string      `json:"content"`
-	Type       MessageType `json:"type"`
-	GroupID    int64       `json:"groupId,omitempty"`
-	RecvID     int64       `json:"recvId,omitempty"`
-	Timestamp  int64       `json:"timestamp"`
-	AtUserIDs  []int64     `json:"atUserIds,omitempty"`
-	Cmd        int         `json:"cmd,omitempty"` // WebSocket cmd: 3=private, 4=group
+	ID         int64  `json:"id,omitempty"`
+	SenderID   int64  `json:"senderId"`
+	SenderName string `json:"senderName"`
+
+	// WebSocket fields compatibility
+	SendID       int64  `json:"sendId,omitempty"`
+	SendNickName string `json:"sendNickName,omitempty"`
+	SendTime     int64  `json:"sendTime,omitempty"`
+	CreateTime   int64  `json:"createTime,omitempty"`
+
+	Content   string      `json:"content"`
+	Type      MessageType `json:"type"`
+	GroupID   int64       `json:"groupId,omitempty"`
+	RecvID    int64       `json:"recvId,omitempty"`
+	Timestamp int64       `json:"timestamp"`
+	AtUserIDs []int64     `json:"atUserIds,omitempty"`
+	Cmd       int         `json:"cmd,omitempty"` // WebSocket cmd: 3=private, 4=group
 }
 
 // Group 群组模型

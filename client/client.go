@@ -240,6 +240,23 @@ func (c *Client) handleMessage(raw []byte) {
 		}
 		msg.Cmd = base.Cmd // retain source cmd
 
+		// WebSocket compatibility: map sendId -> senderId, sendNickName -> senderName
+		if msg.SenderID == 0 && msg.SendID != 0 {
+			msg.SenderID = msg.SendID
+		}
+		if msg.SenderName == "" && msg.SendNickName != "" {
+			msg.SenderName = msg.SendNickName
+		}
+		if msg.Timestamp == 0 {
+			if msg.SendTime != 0 {
+				msg.Timestamp = msg.SendTime
+			} else if msg.CreateTime != 0 {
+				msg.Timestamp = msg.CreateTime
+			} else {
+				msg.Timestamp = time.Now().Unix()
+			}
+		}
+
 		c.mu.Lock()
 		handlers := make([]EventHandler, len(c.eventHandlers))
 		copy(handlers, c.eventHandlers)
