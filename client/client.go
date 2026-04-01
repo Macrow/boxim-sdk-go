@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log"
 	"strings"
 	"sync"
@@ -23,6 +24,7 @@ type Client struct {
 	mu                 sync.Mutex
 	running            bool
 	eventHandlers      []EventHandler
+	groupHandlers      map[string][]EventHandler
 	connectHandlers    []ConnectHandler
 	disconnectHandlers []ConnectHandler
 	done               chan struct{}
@@ -30,8 +32,9 @@ type Client struct {
 
 func NewClient(cfg *config.Config) *Client {
 	return &Client{
-		Client: api.NewClient(cfg),
-		done:   make(chan struct{}),
+		Client:        api.NewClient(cfg),
+		groupHandlers: make(map[string][]EventHandler),
+		done:          make(chan struct{}),
 	}
 }
 
@@ -39,6 +42,22 @@ func (c *Client) OnMessage(h EventHandler) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.eventHandlers = append(c.eventHandlers, h)
+}
+
+func (c *Client) OnGroupMessage(groupId string, h EventHandler) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.groupHandlers[groupId] = append(c.groupHandlers[groupId], h)
+}
+
+func (c *Client) RemoveGroupHandler(groupId string, h EventHandler) {
+	c.ClearGroupHandlers(groupId)
+}
+
+func (c *Client) ClearGroupHandlers(groupId string) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	delete(c.groupHandlers, groupId)
 }
 
 func (c *Client) OnConnect(h ConnectHandler) {
@@ -167,6 +186,15 @@ func (c *Client) connect() error {
 		return err
 	}
 
+	// Set initial read deadline (90s = 3x heartbeat interval)
+	conn.SetReadDeadline(time.Now().Add(90 * time.Second))
+
+	// Register Pong handler to reset read deadline on server response
+	conn.SetPongHandler(func(string) error {
+		conn.SetReadDeadline(time.Now().Add(90 * time.Second))
+		return nil
+	})
+
 	// Send login message immediately
 	loginMsg := map[string]interface{}{
 		"cmd": 0,
@@ -204,7 +232,7 @@ func (c *Client) heartbeatLoop(ctx context.Context) {
 		select {
 		case <-c.done:
 			return
-		case <-ctx.Done(): // Session ended
+		case <-ctx.Done():
 			return
 		case <-ticker.C:
 			c.mu.Lock()
@@ -212,10 +240,16 @@ func (c *Client) heartbeatLoop(ctx context.Context) {
 				c.mu.Unlock()
 				return
 			}
-			err := c.conn.WriteMessage(websocket.PingMessage, nil)
+			c.conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+			heartbeatMsg := map[string]interface{}{
+				"cmd":  1,
+				"data": map[string]interface{}{},
+			}
+			err := c.conn.WriteJSON(heartbeatMsg)
 			c.mu.Unlock()
 
 			if err != nil {
+				log.Printf("Heartbeat failed: %v", err)
 				return
 			}
 		}
@@ -258,9 +292,23 @@ func (c *Client) handleMessage(raw []byte) {
 		}
 
 		c.mu.Lock()
+
+		var groupHandlers []EventHandler
+		if msg.GroupID != 0 {
+			groupIdStr := fmt.Sprintf("%d", msg.GroupID)
+			if handlers, ok := c.groupHandlers[groupIdStr]; ok {
+				groupHandlers = make([]EventHandler, len(handlers))
+				copy(groupHandlers, handlers)
+			}
+		}
+
 		handlers := make([]EventHandler, len(c.eventHandlers))
 		copy(handlers, c.eventHandlers)
 		c.mu.Unlock()
+
+		for _, h := range groupHandlers {
+			go h(&msg)
+		}
 
 		for _, h := range handlers {
 			go h(&msg)

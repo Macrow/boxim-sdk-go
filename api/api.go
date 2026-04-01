@@ -87,6 +87,10 @@ func (c *Client) parseUserIDFromToken(token string) {
 
 // request 发送HTTP请求
 func (c *Client) request(method, endpoint string, bodyData interface{}, queryParams map[string]string, requireAuth bool, result interface{}) error {
+	return c.requestWithRetries(method, endpoint, bodyData, queryParams, requireAuth, result, 0)
+}
+
+func (c *Client) requestWithRetries(method, endpoint string, bodyData interface{}, queryParams map[string]string, requireAuth bool, result interface{}, retries int) error {
 	fullURL := fmt.Sprintf("%s%s", c.Config.PlatformURL, endpoint)
 
 	var bodyReader io.Reader
@@ -103,7 +107,6 @@ func (c *Client) request(method, endpoint string, bodyData interface{}, queryPar
 		return err
 	}
 
-	// Set Query Params
 	if queryParams != nil {
 		q := req.URL.Query()
 		for k, v := range queryParams {
@@ -128,6 +131,12 @@ func (c *Client) request(method, endpoint string, bodyData interface{}, queryPar
 		return err
 	}
 
+	if resp.StatusCode == 401 && retries < c.Config.MaxRetries {
+		if err := c.Login(); err == nil {
+			return c.requestWithRetries(method, endpoint, bodyData, queryParams, requireAuth, result, retries+1)
+		}
+	}
+
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("HTTP error: %d - %s", resp.StatusCode, string(respBody))
 	}
@@ -138,7 +147,11 @@ func (c *Client) request(method, endpoint string, bodyData interface{}, queryPar
 	}
 
 	if apiResp.Code != 200 {
-		// Token expired check could be here (401 handling)
+		if (strings.Contains(apiResp.Message, "未登录") || apiResp.Code == 401) && retries < c.Config.MaxRetries {
+			if err := c.Login(); err == nil {
+				return c.requestWithRetries(method, endpoint, bodyData, queryParams, requireAuth, result, retries+1)
+			}
+		}
 		return fmt.Errorf("API error (%d): %s", apiResp.Code, apiResp.Message)
 	}
 
