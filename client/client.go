@@ -186,15 +186,6 @@ func (c *Client) connect() error {
 		return err
 	}
 
-	// Set initial read deadline (90s = 3x heartbeat interval)
-	conn.SetReadDeadline(time.Now().Add(90 * time.Second))
-
-	// Register Pong handler to reset read deadline on server response
-	conn.SetPongHandler(func(string) error {
-		conn.SetReadDeadline(time.Now().Add(90 * time.Second))
-		return nil
-	})
-
 	// Send login message immediately
 	loginMsg := map[string]interface{}{
 		"cmd": 0,
