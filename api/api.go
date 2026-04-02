@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/boxim/boxim-sdk-go/config"
-	"github.com/boxim/boxim-sdk-go/model"
+	"github.com/macrow/boxim-sdk-go/config"
+	"github.com/macrow/boxim-sdk-go/model"
 )
 
 // APIResponse 通用API响应

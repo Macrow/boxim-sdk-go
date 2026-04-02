@@ -6,8 +6,8 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/boxim/boxim-sdk-go/api"
-	"github.com/boxim/boxim-sdk-go/model"
+	"github.com/macrow/boxim-sdk-go/api"
+	"github.com/macrow/boxim-sdk-go/model"
 )
 
 type Tools struct {

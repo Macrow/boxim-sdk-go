@@ -5,7 +5,7 @@ Go SDK for BoxIM, providing easy integration for bot development.
 ## Installation
 
 ```bash
-go get github.com/boxim/boxim-sdk-go
+go get github.com/macrow/boxim-sdk-go
 ```
 
 ## Usage
@@ -17,9 +17,9 @@ import (
     "log"
     "time"
 
-    "github.com/boxim/boxim-sdk-go/config"
-    "github.com/boxim/boxim-sdk-go/provider"
-    "github.com/boxim/boxim-sdk-go/model"
+    "github.com/macrow/boxim-sdk-go/config"
+    "github.com/macrow/boxim-sdk-go/provider"
+    "github.com/macrow/boxim-sdk-go/model"
 )
 
 func main() {

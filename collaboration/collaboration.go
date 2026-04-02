@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/boxim/boxim-sdk-go/api"
-	"github.com/boxim/boxim-sdk-go/model"
-	"github.com/boxim/boxim-sdk-go/tools"
+	"github.com/macrow/boxim-sdk-go/api"
+	"github.com/macrow/boxim-sdk-go/model"
+	"github.com/macrow/boxim-sdk-go/tools"
 )
 
 type CollaborationResult struct {

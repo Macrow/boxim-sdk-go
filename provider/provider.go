@@ -3,11 +3,11 @@ package provider
 import (
 	"log"
 
-	"github.com/boxim/boxim-sdk-go/client"
-	"github.com/boxim/boxim-sdk-go/collaboration"
-	"github.com/boxim/boxim-sdk-go/config"
-	"github.com/boxim/boxim-sdk-go/model"
-	"github.com/boxim/boxim-sdk-go/tools"
+	"github.com/macrow/boxim-sdk-go/client"
+	"github.com/macrow/boxim-sdk-go/collaboration"
+	"github.com/macrow/boxim-sdk-go/config"
+	"github.com/macrow/boxim-sdk-go/model"
+	"github.com/macrow/boxim-sdk-go/tools"
 )
 
 type Provider struct {

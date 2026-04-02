@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/boxim/boxim-sdk-go/api"
-	"github.com/boxim/boxim-sdk-go/config"
-	"github.com/boxim/boxim-sdk-go/model"
 	"github.com/gorilla/websocket"
+	"github.com/macrow/boxim-sdk-go/api"
+	"github.com/macrow/boxim-sdk-go/config"
+	"github.com/macrow/boxim-sdk-go/model"
 )
 
 type EventHandler func(*model.Message)

@@ -1,4 +1,4 @@
-module github.com/boxim/boxim-sdk-go
+module github.com/macrow/boxim-sdk-go
 
 go 1.26.1
 

@@ -3,10 +3,10 @@ package global
 import (
 	"sync"
 
-	"github.com/boxim/boxim-sdk-go/api"
-	"github.com/boxim/boxim-sdk-go/client"
-	"github.com/boxim/boxim-sdk-go/config"
-	"github.com/boxim/boxim-sdk-go/provider"
+	"github.com/macrow/boxim-sdk-go/api"
+	"github.com/macrow/boxim-sdk-go/client"
+	"github.com/macrow/boxim-sdk-go/config"
+	"github.com/macrow/boxim-sdk-go/provider"
 )
 
 var (
