@@ -13,6 +13,7 @@ type CollaborationConfig struct {
 // Config BoxIM SDK 配置
 type Config struct {
 	PlatformURL          string
+	WSURL                string
 	Username             string
 	Password             string
 	Timeout              time.Duration

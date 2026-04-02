@@ -175,10 +175,13 @@ func (c *Client) runLoop() {
 }
 
 func (c *Client) connect() error {
-	wsURL := strings.Replace(c.Config.PlatformURL, "http", "ws", 1) + "/im"
-	// Ensure ws/wss matches http/https
-	if strings.HasPrefix(c.Config.PlatformURL, "https") {
-		wsURL = strings.Replace(c.Config.PlatformURL, "https", "wss", 1) + "/im"
+	wsURL := c.Config.WSURL
+	if wsURL == "" {
+		wsURL = strings.Replace(c.Config.PlatformURL, "http", "ws", 1) + "/im"
+		// Ensure ws/wss matches http/https
+		if strings.HasPrefix(c.Config.PlatformURL, "https") {
+			wsURL = strings.Replace(c.Config.PlatformURL, "https", "wss", 1) + "/im"
+		}
 	}
 
 	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
