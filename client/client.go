@@ -88,7 +88,7 @@ func (c *Client) Start() error {
 	c.mu.Unlock()
 
 	// Login first to get token
-	if c.AccessToken == "" {
+	if c.GetAccessToken() == "" {
 		if err := c.Login(); err != nil {
 			// If login fails, we return error and don't start loop
 			c.mu.Lock()
@@ -170,7 +170,11 @@ func (c *Client) runLoop() {
 		cancel()
 
 		c.notifyDisconnect()
+
 		// Loop back to reconnect
+		if err := c.Login(); err != nil {
+			log.Printf("Failed to refresh token before reconnecting: %v", err)
+		}
 	}
 }
 
@@ -193,7 +197,7 @@ func (c *Client) connect() error {
 	loginMsg := map[string]interface{}{
 		"cmd": 0,
 		"data": map[string]string{
-			"accessToken": c.AccessToken,
+			"accessToken": c.GetAccessToken(),
 		},
 	}
 	if err := conn.WriteJSON(loginMsg); err != nil {

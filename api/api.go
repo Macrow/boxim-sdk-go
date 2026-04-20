@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/macrow/boxim-sdk-go/config"
@@ -25,6 +26,7 @@ type APIResponse struct {
 type Client struct {
 	Config       *config.Config
 	HttpClient   *http.Client
+	mu           sync.RWMutex
 	AccessToken  string
 	RefreshToken string
 	UserID       int64
@@ -37,6 +39,38 @@ func NewClient(cfg *config.Config) *Client {
 		HttpClient: &http.Client{
 			Timeout: cfg.Timeout,
 		},
+	}
+}
+
+func (c *Client) GetAccessToken() string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.AccessToken
+}
+
+func (c *Client) GetRefreshToken() string {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.RefreshToken
+}
+
+func (c *Client) GetUserID() int64 {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return c.UserID
+}
+
+func (c *Client) SetTokens(accessToken, refreshToken string, userID int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if accessToken != "" {
+		c.AccessToken = accessToken
+	}
+	if refreshToken != "" {
+		c.RefreshToken = refreshToken
+	}
+	if userID != 0 {
+		c.UserID = userID
 	}
 }
 
@@ -54,35 +88,41 @@ func (c *Client) Login() error {
 		return err
 	}
 
+	var newAccessToken, newRefreshToken string
+	var newUserID int64
+
 	if token, ok := respData["accessToken"].(string); ok {
-		c.AccessToken = token
+		newAccessToken = token
 		// 解析Token获取UserID
-		c.parseUserIDFromToken(token)
+		newUserID = c.parseUserIDFromToken(token)
 	}
 	if token, ok := respData["refreshToken"].(string); ok {
-		c.RefreshToken = token
+		newRefreshToken = token
 	}
+
+	c.SetTokens(newAccessToken, newRefreshToken, newUserID)
 
 	return nil
 }
 
-func (c *Client) parseUserIDFromToken(token string) {
+func (c *Client) parseUserIDFromToken(token string) int64 {
 	parts := strings.Split(token, ".")
 	if len(parts) != 3 {
-		return
+		return 0
 	}
 	payload, err := base64.RawURLEncoding.DecodeString(parts[1])
 	if err != nil {
-		return
+		return 0
 	}
 	var claims map[string]interface{}
 	if err := json.Unmarshal(payload, &claims); err == nil {
 		if uid, ok := claims["userId"].(float64); ok {
-			c.UserID = int64(uid)
+			return int64(uid)
 		} else if sub, ok := claims["sub"].(float64); ok {
-			c.UserID = int64(sub)
+			return int64(sub)
 		}
 	}
+	return 0
 }
 
 // request 发送HTTP请求
@@ -116,8 +156,11 @@ func (c *Client) requestWithRetries(method, endpoint string, bodyData interface{
 	}
 
 	req.Header.Set("Content-Type", "application/json")
-	if requireAuth && c.AccessToken != "" {
-		req.Header.Set("accessToken", c.AccessToken)
+	if requireAuth {
+		token := c.GetAccessToken()
+		if token != "" {
+			req.Header.Set("accessToken", token)
+		}
 	}
 
 	resp, err := c.HttpClient.Do(req)

@@ -32,7 +32,7 @@ func (m *GlobalBoxIMManager) Initialize(platformURL, username, password string, 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	if m.apiClient != nil && m.apiClient.AccessToken != "" {
+	if m.apiClient != nil && m.apiClient.GetAccessToken() != "" {
 		return m.apiClient
 	}
 
@@ -60,16 +60,14 @@ func (m *GlobalBoxIMManager) GetProvider() *provider.Provider {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	if m.apiClient == nil || m.apiClient.AccessToken == "" {
+	if m.apiClient == nil || m.apiClient.GetAccessToken() == "" {
 		return nil
 	}
 
 	if m.provider == nil {
 		m.provider = provider.NewProvider(m.config)
 		m.provider.Client = client.NewClient(m.config)
-		m.provider.Client.AccessToken = m.apiClient.AccessToken
-		m.provider.Client.RefreshToken = m.apiClient.RefreshToken
-		m.provider.Client.UserID = m.apiClient.UserID
+		m.provider.Client.SetTokens(m.apiClient.GetAccessToken(), m.apiClient.GetRefreshToken(), m.apiClient.GetUserID())
 	}
 	return m.provider
 }
