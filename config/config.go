@@ -4,12 +4,6 @@ import (
 	"time"
 )
 
-// CollaborationConfig 协作系统配置
-type CollaborationConfig struct {
-	WaitTimeout int `json:"wait_timeout" yaml:"wait_timeout"`
-	MaxBots     int `json:"max_bots" yaml:"max_bots"`
-}
-
 // Config BoxIM SDK 配置
 type Config struct {
 	PlatformURL          string
@@ -21,7 +15,6 @@ type Config struct {
 	ReconnectInterval    time.Duration
 	MaxReconnectAttempts int
 	Debug                bool
-	Collaboration        CollaborationConfig
 }
 
 // NewDefaultConfig 创建默认配置
@@ -33,9 +26,5 @@ func NewDefaultConfig() *Config {
 		ReconnectInterval:    5 * time.Second,
 		MaxReconnectAttempts: 5,
 		Debug:                false,
-		Collaboration: CollaborationConfig{
-			WaitTimeout: 120,
-			MaxBots:     3,
-		},
 	}
 }
